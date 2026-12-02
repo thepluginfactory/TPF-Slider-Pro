@@ -347,7 +347,7 @@ class TPF_Slider_Pro {
 
         // Duplicate all slides
         foreach ($original_slides as $slide) {
-            $wpdb->insert(
+            $inserted = $wpdb->insert(
                 $slides_table,
                 array(
                     'slider_id' => $new_slider_id,
@@ -364,6 +364,13 @@ class TPF_Slider_Pro {
                 ),
                 array('%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s')
             );
+
+            if (false === $inserted) {
+                // Roll back the partial copy so the admin is not left with a slider missing slides
+                $wpdb->delete($slides_table, array('slider_id' => $new_slider_id), array('%d'));
+                $wpdb->delete($sliders_table, array('id' => $new_slider_id), array('%d'));
+                wp_send_json_error('Failed to copy slides; the slider was not duplicated');
+            }
         }
 
         wp_send_json_success(array(
