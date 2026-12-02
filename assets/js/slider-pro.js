@@ -13,7 +13,10 @@
 
             // Initialize coverflow sliders (desktop only - mobile handled separately)
             $('.tpf-slider[data-transition="coverflow"]').each(function() {
-                self.initCoverflow($(this));
+                // Skip sliders already set up by an earlier 'tpf-slider-init' event
+                if (!$(this).data('tpf-pro-initialized')) {
+                    self.initCoverflow($(this));
+                }
             });
         },
 

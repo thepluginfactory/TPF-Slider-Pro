@@ -1,5 +1,5 @@
 /**
- * Node test for assets/js/slider-pro.js (CR344).
+ * Node test for assets/js/slider-pro.js (CR344, CR345).
  * Needs jsdom and jquery from npm, outside the plugin, e.g.:
  *   mkdir /tmp/tpf-js && cd /tmp/tpf-js && npm install jsdom jquery@3   (WordPress ships jQuery 3)
  *   NODE_PATH=/tmp/tpf-js/node_modules node tests/test-slider-pro.js
@@ -76,8 +76,22 @@ async function testHoverDoesNotResumeWhileInfoActive() {
     w.close();
 }
 
+async function testNoDoubleInitWhenEventFiresEarly() {
+    const w = makePage('');
+    const $ = w.jQuery;
+    // Dynamic content fires tpf-slider-init before the 100ms delayed init()
+    $(w.document).trigger('tpf-slider-init');
+    await wait(150);
+    const $slider = $('.tpf-slider');
+    $slider.find('.tpf-info-btn').first().trigger('click');
+    check($slider.find('.tpf-slide').first().hasClass('tpf-info-active'),
+        'one click on info button shows overlay (handler bound once)');
+    w.close();
+}
+
 (async function () {
     await testHoverDoesNotResumeWhileLightboxOpen();
     await testHoverDoesNotResumeWhileInfoActive();
+    await testNoDoubleInitWhenEventFiresEarly();
     process.exit(failures ? 1 : 0);
 })();
