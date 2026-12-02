@@ -104,7 +104,10 @@
                     $slider.on('mouseenter', function() {
                         self.stopAutoplay($slider);
                     }).on('mouseleave', function() {
-                        self.startAutoplay($slider);
+                        // Stay paused while the lightbox or an info overlay is open
+                        if (!self.isPaused($slider)) {
+                            self.startAutoplay($slider);
+                        }
                     });
                 }
             }
@@ -244,6 +247,15 @@
         },
 
         /**
+         * True while the lightbox is open or an info overlay is active,
+         * so hover handlers must not resume autoplay
+         */
+        isPaused: function($slider) {
+            return !!$slider.data('tpf-lightbox-open') ||
+                $slider.find('.tpf-slide.tpf-info-active').length > 0;
+        },
+
+        /**
          * Initialize lightbox for coverflow
          */
         initLightbox: function($slider) {
@@ -262,35 +274,35 @@
                 var imageUrl = $(this).data('image');
                 $lightboxImage.attr('src', imageUrl);
                 $lightbox.addClass('active');
+                $slider.data('tpf-lightbox-open', true);
                 self.stopAutoplay($slider);
             });
+
+            var closeLightbox = function() {
+                $lightbox.removeClass('active');
+                $slider.data('tpf-lightbox-open', false);
+                if ($slider.data('autoplay') === true || $slider.data('autoplay') === 'true') {
+                    self.startAutoplay($slider);
+                }
+            };
 
             // Close lightbox
             $closeBtn.on('click', function(e) {
                 e.preventDefault();
-                $lightbox.removeClass('active');
-                if ($slider.data('autoplay') === true || $slider.data('autoplay') === 'true') {
-                    self.startAutoplay($slider);
-                }
+                closeLightbox();
             });
 
             // Close on background click
             $lightbox.on('click', function(e) {
                 if (e.target === this) {
-                    $lightbox.removeClass('active');
-                    if ($slider.data('autoplay') === true || $slider.data('autoplay') === 'true') {
-                        self.startAutoplay($slider);
-                    }
+                    closeLightbox();
                 }
             });
 
             // Close on escape key
             $(document).on('keydown', function(e) {
                 if (e.key === 'Escape' && $lightbox.hasClass('active')) {
-                    $lightbox.removeClass('active');
-                    if ($slider.data('autoplay') === true || $slider.data('autoplay') === 'true') {
-                        self.startAutoplay($slider);
-                    }
+                    closeLightbox();
                 }
             });
         },
