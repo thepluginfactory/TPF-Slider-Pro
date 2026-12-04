@@ -135,6 +135,24 @@
                 direction = index > oldIndex ? 'next' : 'prev';
             }
 
+            // Close any info overlay left open: once its slide leaves the center
+            // its info button is hidden, so it could never be closed and would
+            // keep isPaused() true (autoplay would never resume)
+            var $openInfo = $slider.find('.tpf-slide.tpf-info-active');
+            if (index !== oldIndex && $openInfo.length) {
+                $openInfo.removeClass('tpf-info-active');
+                $slider.find('.tpf-info-btn').removeClass('active');
+
+                // Without pause-on-hover nothing else restarts autoplay, so resume
+                // it here as closing the overlay would; with pause-on-hover the
+                // visitor is over the slider and mouseleave resumes it
+                var autoplayOn = $slider.data('autoplay') === true || $slider.data('autoplay') === 'true';
+                var hoverPause = $slider.data('pause-on-hover') === true || $slider.data('pause-on-hover') === 'true';
+                if (autoplayOn && !hoverPause && !self.isPaused($slider)) {
+                    self.startAutoplay($slider);
+                }
+            }
+
             $slider.data('coverflow-animating', true);
             $slider.data('coverflow-index', index);
 
