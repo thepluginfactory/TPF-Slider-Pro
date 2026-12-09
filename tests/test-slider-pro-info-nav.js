@@ -197,6 +197,38 @@ function slideAt($slider, i) { return $slider.find('.tpf-slide').eq(i); }
     check(!!slider.data('coverflow-autoplay'), 'mouseleave resumes autoplay after navigating away from an open overlay');
 })();
 
+// CR572: pause-on-hover on, keyboard only (the pointer never enters the slider)
+(function hoverPauseKeyboardOnlyResumes() {
+    const { slider } = makePage({ 'data-autoplay': 'true', 'data-pause-on-hover': 'true' }, 5);
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
+    check(!slider.data('coverflow-autoplay'), 'CR572: opening info by keyboard stops autoplay');
+    slider.find('.tpf-arrow-next').trigger('click');
+    check(slider.find('.tpf-slide.tpf-info-active').length === 0, 'CR572: keyboard navigation closes the overlay');
+    check(!!slider.data('coverflow-autoplay'), 'CR572: autoplay resumes after keyboard navigation away when the pointer is not over the slider');
+})();
+
+// CR572: pointer left while the overlay was open, then keyboard navigation (a dot)
+(function hoverPausePointerLeftThenKeyboardResumes() {
+    const { slider } = makePage({ 'data-autoplay': 'true', 'data-pause-on-hover': 'true' }, 5);
+    slider.trigger('mouseenter');
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
+    slider.trigger('mouseleave');
+    check(!slider.data('coverflow-autoplay'), 'CR572: still paused after the pointer leaves with the overlay open');
+    slideAt(slider, 2).trigger('click');
+    check(!!slider.data('coverflow-autoplay'), 'CR572: autoplay resumes when navigating away after the pointer has left');
+})();
+
+// CR572: pointer still over the slider -> stay paused until mouseleave
+(function hoverPauseStillHoveredStaysPaused() {
+    const { slider } = makePage({ 'data-autoplay': 'true', 'data-pause-on-hover': 'true' }, 5);
+    slider.trigger('mouseenter');
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
+    slider.find('.tpf-arrow-next').trigger('click');
+    check(!slider.data('coverflow-autoplay'), 'CR572: navigating while hovered keeps autoplay paused (pause-on-hover)');
+    slider.trigger('mouseleave');
+    check(!!slider.data('coverflow-autoplay'), 'CR572: mouseleave then resumes it');
+})();
+
 // Pause-on-hover off: info stops autoplay; navigating away must not leave it dead
 (function noHoverPauseResumesAfterNavigatingAway() {
     const { slider } = makePage({ 'data-autoplay': 'true' }, 5);

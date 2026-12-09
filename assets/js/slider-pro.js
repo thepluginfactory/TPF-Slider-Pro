@@ -105,8 +105,10 @@
                 // Pause on hover
                 if ($slider.data('pause-on-hover') === true || $slider.data('pause-on-hover') === 'true') {
                     $slider.on('mouseenter', function() {
+                        $slider.data('tpf-pro-hovered', true);
                         self.stopAutoplay($slider);
                     }).on('mouseleave', function() {
+                        $slider.data('tpf-pro-hovered', false);
                         // Stay paused while the lightbox or an info overlay is open
                         if (!self.isPaused($slider)) {
                             self.startAutoplay($slider);
@@ -143,12 +145,14 @@
                 $openInfo.removeClass('tpf-info-active');
                 $slider.find('.tpf-info-btn').removeClass('active');
 
-                // Without pause-on-hover nothing else restarts autoplay, so resume
-                // it here as closing the overlay would; with pause-on-hover the
-                // visitor is over the slider and mouseleave resumes it
+                // Resume autoplay here as closing the overlay would. With
+                // pause-on-hover, only leave it to mouseleave while the pointer
+                // really is over the slider: keyboard users, or a pointer that
+                // left while the overlay was open, get no mouseleave (CR572)
                 var autoplayOn = $slider.data('autoplay') === true || $slider.data('autoplay') === 'true';
                 var hoverPause = $slider.data('pause-on-hover') === true || $slider.data('pause-on-hover') === 'true';
-                if (autoplayOn && !hoverPause && !self.isPaused($slider)) {
+                var hovered = !!$slider.data('tpf-pro-hovered');
+                if (autoplayOn && (!hoverPause || !hovered) && !self.isPaused($slider)) {
                     self.startAutoplay($slider);
                 }
             }
