@@ -285,5 +285,37 @@ function slideAt($slider, i) { return $slider.find('.tpf-slide').eq(i); }
     check(!!slider.data('coverflow-autoplay'), 'CR732: closing the lightbox resumes autoplay when nothing else pauses it');
 })();
 
+// CR733: closing info by mouse while still hovered must not resume autoplay (pause-on-hover)
+(function infoCloseWhileHoveredStaysPaused() {
+    const { slider } = makePage({ 'data-autoplay': 'true', 'data-pause-on-hover': 'true' }, 5);
+    slider.trigger('mouseenter');
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
+    check(!slideAt(slider, 0).hasClass('tpf-info-active'), 'CR733: info overlay closed by its button');
+    check(!slider.data('coverflow-autoplay'), 'CR733: closing info while hovered keeps autoplay paused (pause-on-hover)');
+    slider.trigger('mouseleave');
+    check(!!slider.data('coverflow-autoplay'), 'CR733: mouseleave then resumes it');
+})();
+
+// CR733: closing info while the lightbox is still open must not resume autoplay
+(function infoCloseWhileLightboxOpenStaysPaused() {
+    const { slider } = makePage({ 'data-autoplay': 'true' }, 5);
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
+    slideAt(slider, 0).find('.tpf-enlarge-btn').trigger('click');
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click'); // e.g. keyboard focus behind the lightbox
+    check(!slider.data('coverflow-autoplay'), 'CR733: closing info while the lightbox is open keeps autoplay paused');
+    slider.find('.tpf-lightbox-close').trigger('click');
+    check(!!slider.data('coverflow-autoplay'), 'CR733: closing the lightbox then resumes it');
+})();
+
+// CR733 unchanged behaviour: pause-on-hover off, closing info resumes at once
+(function infoCloseNoHoverPauseResumes() {
+    const { slider } = makePage({ 'data-autoplay': 'true' }, 5);
+    slider.trigger('mouseenter');
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
+    check(!!slider.data('coverflow-autoplay'), 'CR733: without pause-on-hover, closing info resumes autoplay');
+})();
+
 console.log(failures ? failures + ' check(s) FAILED' : 'all checks passed');
 process.exit(failures ? 1 : 0);

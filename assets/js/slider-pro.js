@@ -357,11 +357,13 @@
                 $slide.toggleClass('tpf-info-active');
                 $(this).toggleClass('active');
 
-                // Pause autoplay when info is shown, resume when hidden
+                // Pause autoplay when info is shown, resume when hidden unless
+                // the pointer is still over the slider (pause-on-hover) or the
+                // lightbox is open (CR733)
                 if (!isActive) {
                     self.stopAutoplay($slider);
-                } else if ($slider.data('autoplay') === true || $slider.data('autoplay') === 'true') {
-                    self.startAutoplay($slider);
+                } else {
+                    self.resumeAutoplay($slider);
                 }
             });
         }
