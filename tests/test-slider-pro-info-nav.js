@@ -250,4 +250,40 @@ function slideAt($slider, i) { return $slider.find('.tpf-slide').eq(i); }
     check(!!slider.data('coverflow-autoplay'), 'closing the overlay resumes autoplay');
 })();
 
+// CR732: closing the lightbox must not restart autoplay while an info overlay is still open
+(function lightboxCloseKeepsPausedWhileInfoOpen() {
+    const { slider } = makePage({ 'data-autoplay': 'true' }, 5);
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
+    slideAt(slider, 0).find('.tpf-enlarge-btn').trigger('click');
+    check(!slider.data('coverflow-autoplay'), 'CR732: lightbox open with info open, autoplay stopped');
+    slider.find('.tpf-lightbox-close').trigger('click');
+    check(!slider.data('tpf-lightbox-open'), 'CR732: lightbox closed');
+    check(!slider.data('coverflow-autoplay'), 'CR732: closing the lightbox keeps autoplay paused while the info overlay is open');
+    check(slideAt(slider, 0).hasClass('tpf-info-active'), 'CR732: info overlay still open after lightbox close');
+    slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
+    check(!!slider.data('coverflow-autoplay'), 'CR732: closing the overlay then resumes autoplay');
+})();
+
+// CR732: pause-on-hover on and the pointer is over the slider when the lightbox closes
+(function lightboxCloseWhileHoveredStaysPaused() {
+    const { slider } = makePage({ 'data-autoplay': 'true', 'data-pause-on-hover': 'true' }, 5);
+    slider.trigger('mouseenter');
+    slideAt(slider, 0).find('.tpf-enlarge-btn').trigger('click');
+    slider.find('.tpf-lightbox-close').trigger('click');
+    check(!slider.data('coverflow-autoplay'), 'CR732: closing the lightbox while hovered keeps autoplay paused (pause-on-hover)');
+    slider.trigger('mouseleave');
+    check(!!slider.data('coverflow-autoplay'), 'CR732: mouseleave then resumes it');
+})();
+
+// CR732 unchanged behaviour: lightbox alone, pointer not over the slider -> close resumes
+(function lightboxCloseResumesWhenNothingElsePauses() {
+    const { slider } = makePage({ 'data-autoplay': 'true', 'data-pause-on-hover': 'true' }, 5);
+    slideAt(slider, 0).find('.tpf-enlarge-btn').trigger('click');
+    slider.trigger('mouseleave'); // the lightbox covers the slider
+    check(!slider.data('coverflow-autoplay'), 'CR732: still paused while the lightbox is open');
+    slider.find('.tpf-lightbox-close').trigger('click');
+    check(!!slider.data('coverflow-autoplay'), 'CR732: closing the lightbox resumes autoplay when nothing else pauses it');
+})();
+
+console.log(failures ? failures + ' check(s) FAILED' : 'all checks passed');
 process.exit(failures ? 1 : 0);

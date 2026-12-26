@@ -149,12 +149,7 @@
                 // pause-on-hover, only leave it to mouseleave while the pointer
                 // really is over the slider: keyboard users, or a pointer that
                 // left while the overlay was open, get no mouseleave (CR572)
-                var autoplayOn = $slider.data('autoplay') === true || $slider.data('autoplay') === 'true';
-                var hoverPause = $slider.data('pause-on-hover') === true || $slider.data('pause-on-hover') === 'true';
-                var hovered = !!$slider.data('tpf-pro-hovered');
-                if (autoplayOn && (!hoverPause || !hovered) && !self.isPaused($slider)) {
-                    self.startAutoplay($slider);
-                }
+                self.resumeAutoplay($slider);
             }
 
             $slider.data('coverflow-animating', true);
@@ -281,6 +276,20 @@
         },
 
         /**
+         * Restart autoplay after a pause ends, only if autoplay is on, nothing
+         * else still pauses it (lightbox / info overlay) and, with
+         * pause-on-hover, the pointer is not over the slider (CR572, CR732)
+         */
+        resumeAutoplay: function($slider) {
+            var autoplayOn = $slider.data('autoplay') === true || $slider.data('autoplay') === 'true';
+            var hoverPause = $slider.data('pause-on-hover') === true || $slider.data('pause-on-hover') === 'true';
+            var hovered = !!$slider.data('tpf-pro-hovered');
+            if (autoplayOn && (!hoverPause || !hovered) && !this.isPaused($slider)) {
+                this.startAutoplay($slider);
+            }
+        },
+
+        /**
          * Initialize lightbox for coverflow
          */
         initLightbox: function($slider) {
@@ -306,9 +315,9 @@
             var closeLightbox = function() {
                 $lightbox.removeClass('active');
                 $slider.data('tpf-lightbox-open', false);
-                if ($slider.data('autoplay') === true || $slider.data('autoplay') === 'true') {
-                    self.startAutoplay($slider);
-                }
+                // An info overlay left open, or the pointer over the slider
+                // with pause-on-hover, keeps autoplay paused (CR732)
+                self.resumeAutoplay($slider);
             };
 
             // Close lightbox
