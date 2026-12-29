@@ -104,7 +104,14 @@
 
                 // Pause on hover
                 if ($slider.data('pause-on-hover') === true || $slider.data('pause-on-hover') === 'true') {
-                    $slider.on('mouseenter', function() {
+                    // A tap sends an emulated mouseenter with no mouseleave until the next
+                    // tap outside, so only a pointer that is not a finger hovers (CR793)
+                    $slider.on('pointerenter pointerdown', function(e) {
+                        $slider.data('tpf-pro-touch', e.pointerType === 'touch');
+                    }).on('mouseenter', function() {
+                        if ($slider.data('tpf-pro-touch')) {
+                            return;
+                        }
                         $slider.data('tpf-pro-hovered', true);
                         self.stopAutoplay($slider);
                     }).on('mouseleave', function() {

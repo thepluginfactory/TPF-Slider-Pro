@@ -107,14 +107,15 @@ function makeJQuery(root, documentNode) {
         },
         on(evt, sel, fn) {
             if (typeof sel === 'function') { fn = sel; sel = null; }
-            return each(this, (x) => x.handlers.push({ evt, sel, fn }));
+            return each(this, (x) => evt.split(' ').forEach((one) => x.handlers.push({ evt: one, sel, fn })));
         },
         off(evt) { return each(this, (x) => { x.handlers = x.handlers.filter((h) => h.evt !== evt); }); },
         ready(fn) { fn(); return this; },
-        trigger(evt) {
+        trigger(evt, props) {
             return each(this, (target) => {
                 let stopped = false;
                 const ev = { type: evt, target, preventDefault() {}, stopPropagation() { stopped = true; } };
+                Object.assign(ev, props);
                 for (let n = target; n && !stopped; n = n.parent) {
                     n.handlers.slice().forEach((h) => {
                         if (h.evt !== evt) return;
@@ -315,6 +316,39 @@ function slideAt($slider, i) { return $slider.find('.tpf-slide').eq(i); }
     slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
     slideAt(slider, 0).find('.tpf-info-btn').trigger('click');
     check(!!slider.data('coverflow-autoplay'), 'CR733: without pause-on-hover, closing info resumes autoplay');
+})();
+
+// CR793: on a touch screen a tap sends an emulated mouseenter and no mouseleave until the next tap outside,
+// so a tap must not count as hovering.
+const TOUCH = { pointerType: 'touch' }, MOUSE = { pointerType: 'mouse' };
+function tap(slider, target) { // the browser's own order for a tap inside the slider
+    slider.trigger('pointerenter', TOUCH);
+    slider.trigger('pointerdown', TOUCH);
+    slider.trigger('mouseenter');
+    target.trigger('click');
+}
+(function touchInfoCloseResumes() {
+    const { slider } = makePage({ 'data-autoplay': 'true', 'data-pause-on-hover': 'true' }, 5);
+    const info = slideAt(slider, 0).find('.tpf-info-btn');
+    tap(slider, info);
+    check(!slider.data('coverflow-autoplay'), 'CR793: a tap that opens the info overlay pauses autoplay');
+    tap(slider, info);
+    check(!!slider.data('coverflow-autoplay'), 'CR793: a tap that closes it resumes autoplay');
+})();
+(function touchArrowKeepsPlaying() {
+    const { slider } = makePage({ 'data-autoplay': 'true', 'data-pause-on-hover': 'true' }, 5);
+    tap(slider, slider.find('.tpf-arrow-next'));
+    check(!!slider.data('coverflow-autoplay'), 'CR793: a tap on an arrow does not stop autoplay for good');
+})();
+(function mouseAfterTouchStillPauses() {
+    const { slider } = makePage({ 'data-autoplay': 'true', 'data-pause-on-hover': 'true' }, 5);
+    tap(slider, slider.find('.tpf-arrow-next'));
+    slider.trigger('mouseleave');
+    slider.trigger('pointerenter', MOUSE);
+    slider.trigger('mouseenter');
+    check(!slider.data('coverflow-autoplay'), 'CR793: a real mouse on the same device still pauses on hover');
+    slider.trigger('mouseleave');
+    check(!!slider.data('coverflow-autoplay'), 'CR793: and resumes when it leaves');
 })();
 
 console.log(failures ? failures + ' check(s) FAILED' : 'all checks passed');
